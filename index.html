@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#ffffff">
+    <title>Globalpediacol - Enciclopedia Global</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Fonts: Space Grotesk (Surreal/Modern) y Plus Jakarta Sans (Fresh/Lectura) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        display: ['"Space Grotesk"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            light: '#e0c3fc',
+                            dark: '#8ec5fc',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos Base y Tipografía */
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: hidden;
+        }
+
+        /* --- Fondo Surrealista (Efecto Aurora) --- */
+        .aurora-bg {
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 50% 50%, rgba(224, 195, 252, 0.4), transparent 60%),
+                        radial-gradient(circle at 80% 20%, rgba(142, 197, 252, 0.4), transparent 50%),
+                        radial-gradient(circle at 20% 80%, rgba(161, 255, 206, 0.3), transparent 50%);
+            animation: rotateAurora 30s linear infinite;
+            z-index: -1;
+            filter: blur(60px);
+        }
+
+        @keyframes rotateAurora {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* --- Glassmorphism --- */
+        .glass {
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.05);
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 10px 40px -10px rgba(0,0,0,0.08);
+        }
+
+        /* Ocultar scrollbar pero permitir scroll */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.2); }
+
+        .fade-in {
+            animation: floatUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes floatUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Estilos para el contenido inyectado de Wikipedia */
+        .wiki-content {
+            position: relative;
+            z-index: 1;
+        }
+        .wiki-content p {
+            margin-bottom: 1.5rem;
+            line-height: 1.8;
+            font-size: 1.125rem;
+            color: #334155;
+        }
+        .wiki-content h2, .wiki-content h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 600;
+            margin-top: 2.5rem;
+            margin-bottom: 1.25rem;
+            color: #0f172a;
+            letter-spacing: -0.02em;
+        }
+        .wiki-content h2 { font-size: 1.75rem; border-bottom: 1px solid rgba(0,0,0,0.05); padding-bottom: 0.5rem; }
+        .wiki-content h3 { font-size: 1.35rem; }
+        .wiki-content ul, .wiki-content ol {
+            margin-bottom: 1.5rem;
+            padding-left: 1.5rem;
+            color: #334155;
+            font-size: 1.125rem;
+        }
+        .wiki-content li { margin-bottom: 0.5rem; }
+        .wiki-content a { color: #6366f1; text-decoration: none; border-bottom: 1px dashed rgba(99, 102, 241, 0.5); transition: all 0.2s; }
+        .wiki-content a:hover { border-bottom-style: solid; color: #4f46e5; }
+        
+        /* Skeleton Loading surrealista */
+        .skeleton {
+            background: linear-gradient(90deg, rgba(255,255,255,0.4) 25%, rgba(255,255,255,0.8) 50%, rgba(255,255,255,0.4) 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+            border-radius: 1rem;
+        }
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* Notificación Toast */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 50px;
+            padding: 12px 24px;
+            position: fixed;
+            z-index: 100;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s, visibility 0.3s;
+        }
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 50px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-indigo-100 selection:text-indigo-900 relative">
+
+    <!-- Fondo Animado -->
+    <div class="aurora-bg"></div>
+
+    <!-- Navegación Superior Glassmorphism -->
+    <header class="sticky top-0 z-50 glass transition-all duration-300" id="header">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            
+            <div class="flex items-center gap-3 cursor-pointer group" onclick="goHome()">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-400 flex items-center justify-center text-white shadow-lg shadow-purple-200 group-hover:rotate-12 transition-transform duration-300">
+                    <i data-lucide="globe-2" class="w-6 h-6"></i>
+                </div>
+                <span class="font-display font-bold text-2xl tracking-tight text-gray-800">Globalpediacol</span>
+            </div>
+
+            <!-- Buscador Integrado -->
+            <div id="search-container" class="hidden absolute top-20 left-0 w-full glass p-4 md:static md:block md:p-0 md:border-none md:bg-transparent md:backdrop-blur-none md:shadow-none md:w-full md:max-w-md md:mx-auto md:pb-0 transition-all">
+                <div class="relative w-full group">
+                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <i data-lucide="search" class="text-gray-400 w-5 h-5 group-focus-within:text-indigo-500 transition-colors"></i>
+                    </div>
+                    <input type="text" id="search-input" placeholder="Explorar el universo..." 
+                        class="w-full bg-white/60 border border-white/80 text-gray-900 rounded-2xl py-3 pl-12 pr-10 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:bg-white transition-all shadow-sm text-base backdrop-blur-sm placeholder-gray-400">
+                    <button id="clear-search" class="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-gray-600 hidden">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="toggleSearch()" class="p-2 text-gray-600 hover:text-indigo-600 transition-colors rounded-xl hover:bg-white/50 md:hidden" id="mobile-search-btn">
+                    <i data-lucide="search" class="w-6 h-6"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Área Principal de Contenido -->
+    <main class="flex-grow max-w-4xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 md:py-16 relative z-10" id="main-content">
+        
+        <!-- VISTA: Inicio Surrealista -->
+        <div id="view-home" class="fade-in flex flex-col items-center justify-center min-h-[60vh] text-center relative">
+            
+            <!-- Elementos Flotantes Decorativos -->
+            <div class="absolute top-10 left-10 w-20 h-20 bg-gradient-to-br from-pink-300 to-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-bounce" style="animation-duration: 4s;"></div>
+            <div class="absolute bottom-10 right-10 w-32 h-32 bg-gradient-to-tr from-cyan-300 to-blue-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-bounce" style="animation-duration: 6s; animation-delay: 1s;"></div>
+
+            <h1 class="font-display text-5xl md:text-7xl font-bold tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600 mb-6 drop-shadow-sm">
+                Conocimiento sin fronteras.
+            </h1>
+            <p class="text-xl md:text-2xl text-slate-600 max-w-2xl mx-auto mb-12 font-light leading-relaxed">
+                Una enciclopedia global inmersiva. Sumérgete en millones de historias, conceptos y fotografías del mundo.
+            </p>
+            
+            <div class="w-full max-w-3xl glass-panel p-6 rounded-3xl">
+                <p class="text-sm font-semibold text-slate-400 uppercase tracking-widest mb-4">Viajes rápidos</p>
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button onclick="searchQuery('Colombia')" class="px-5 py-2.5 rounded-xl bg-white/50 border border-white/60 text-slate-700 hover:bg-white hover:shadow-md hover:-translate-y-1 transition-all font-medium">🇨🇴 Colombia</button>
+                    <button onclick="searchQuery('Surrealismo')" class="px-5 py-2.5 rounded-xl bg-white/50 border border-white/60 text-slate-700 hover:bg-white hover:shadow-md hover:-translate-y-1 transition-all font-medium">🎨 Surrealismo</button>
+                    <button onclick="searchQuery('Vía Láctea')" class="px-5 py-2.5 rounded-xl bg-white/50 border border-white/60 text-slate-700 hover:bg-white hover:shadow-md hover:-translate-y-1 transition-all font-medium">🌌 Vía Láctea</button>
+                    <button onclick="searchQuery('Fotografía')" class="px-5 py-2.5 rounded-xl bg-white/50 border border-white/60 text-slate-700 hover:bg-white hover:shadow-md hover:-translate-y-1 transition-all font-medium">📸 Fotografía</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VISTA: Resultados de Búsqueda -->
+        <div id="view-results" class="hidden fade-in">
+            <h2 class="font-display text-lg font-semibold text-indigo-500 mb-8 flex items-center gap-2" id="results-title">
+                <i data-lucide="sparkles" class="w-5 h-5"></i> Resultados
+            </h2>
+            <div id="results-list" class="space-y-4">
+                <!-- Resultados se inyectan aquí -->
+            </div>
+        </div>
+
+        <!-- VISTA: Artículo -->
+        <div id="view-article" class="hidden fade-in max-w-3xl mx-auto">
+            
+            <!-- Barra superior del artículo: Volver y Compartir -->
+            <div class="flex justify-between items-center mb-8 sticky top-24 z-40 p-2 -mx-2 rounded-2xl glass shadow-sm">
+                <button onclick="goBack()" class="flex items-center gap-2 px-4 py-2 rounded-xl text-slate-600 hover:bg-white/60 transition-colors group font-medium">
+                    <i data-lucide="arrow-left" class="w-5 h-5 group-hover:-translate-x-1 transition-transform"></i>
+                    Volver
+                </button>
+                
+                <!-- Redes Sociales -->
+                <div class="flex items-center gap-2 px-2">
+                    <span class="text-sm font-semibold text-slate-400 mr-2 hidden sm:block">Compartir:</span>
+                    <button onclick="shareArticle('whatsapp')" class="p-2 rounded-full bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366] hover:text-white transition-all shadow-sm group" title="WhatsApp">
+                        <i data-lucide="message-circle" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="shareArticle('facebook')" class="p-2 rounded-full bg-[#1877F2]/10 text-[#1877F2] hover:bg-[#1877F2] hover:text-white transition-all shadow-sm group" title="Facebook">
+                        <i data-lucide="facebook" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="shareArticle('instagram')" class="p-2 rounded-full bg-gradient-to-tr from-[#f09433] via-[#e6683c] to-[#bc1888] opacity-80 text-white hover:opacity-100 hover:scale-105 transition-all shadow-sm" title="Instagram">
+                        <i data-lucide="instagram" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="shareArticle('tiktok')" class="p-2 rounded-full bg-black/10 text-black hover:bg-black hover:text-white transition-all shadow-sm group" title="TikTok">
+                        <!-- Icono SVG personalizado para TikTok ya que Lucide no lo tiene por defecto -->
+                        <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 2.22-1.15 4.39-2.9 5.67-1.74 1.28-4.04 1.62-6.07 1.05-2.03-.57-3.69-2.1-4.43-4.06-.74-1.95-.5-4.25.64-6.01 1.14-1.76 3.12-2.85 5.21-3.05v4.06c-1.2.04-2.39.63-3.1 1.63-.71.99-.86 2.33-.4 3.47.46 1.14 1.56 1.94 2.8 2.08 1.23.14 2.51-.23 3.32-1.16.82-.93 1.14-2.22 1.13-3.48-.02-4.88-.01-9.76-.01-14.65z"/></svg>
+                    </button>
+                </div>
+            </div>
+            
+            <article class="glass-panel p-6 md:p-10 rounded-[2rem] shadow-xl relative overflow-hidden">
+                <!-- Resplandor decorativo interno -->
+                <div class="absolute top-0 right-0 w-64 h-64 bg-indigo-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 -z-10"></div>
+
+                <h1 id="article-title" class="font-display text-4xl md:text-6xl font-bold tracking-tight text-slate-900 mb-8 leading-tight">Título</h1>
+                
+                <div id="article-image-container" class="hidden mb-10 rounded-3xl overflow-hidden bg-slate-100 border border-slate-200 shadow-inner group">
+                    <img id="article-image" src="" alt="" class="w-full h-auto max-h-[500px] object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-in-out">
+                </div>
+
+                <div id="article-content" class="wiki-content">
+                    <!-- Contenido del artículo -->
+                </div>
+            </article>
+
+            <div class="mt-10 mb-20 text-center">
+                <a id="article-original-link" href="#" target="_blank" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white border border-slate-200 text-slate-600 hover:text-indigo-600 hover:border-indigo-200 hover:shadow-md transition-all font-medium">
+                    Leer artículo completo en Wikipedia <i data-lucide="external-link" class="w-4 h-4"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- VISTA: Cargando -->
+        <div id="view-loading" class="hidden fade-in max-w-3xl mx-auto w-full">
+            <div class="glass-panel p-8 rounded-[2rem]">
+                <div class="skeleton h-12 w-2/3 rounded-xl mb-8"></div>
+                <div class="skeleton h-[400px] w-full rounded-3xl mb-8"></div>
+                <div class="space-y-5">
+                    <div class="skeleton h-4 w-full rounded-md"></div>
+                    <div class="skeleton h-4 w-5/6 rounded-md"></div>
+                    <div class="skeleton h-4 w-full rounded-md"></div>
+                    <div class="skeleton h-4 w-4/5 rounded-md"></div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="toast">Notificación</div>
+
+    <script>
+        // --- ESTADO DE LA APLICACIÓN ---
+        let currentQuery = '';
+        let lastResults = [];
+        let currentArticleUrl = '';
+
+        // --- REFERENCIAS DOM ---
+        const searchInput = document.getElementById('search-input');
+        const clearBtn = document.getElementById('clear-search');
+        const searchContainer = document.getElementById('search-container');
+        
+        const views = {
+            home: document.getElementById('view-home'),
+            results: document.getElementById('view-results'),
+            article: document.getElementById('view-article'),
+            loading: document.getElementById('view-loading')
+        };
+
+        // --- INICIALIZACIÓN ---
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            
+            let timeout = null;
+            searchInput.addEventListener('input', (e) => {
+                const val = e.target.value.trim();
+                clearBtn.style.display = val ? 'flex' : 'none';
+                
+                clearTimeout(timeout);
+                if (val.length > 2) {
+                    timeout = setTimeout(() => executeSearch(val), 600);
+                } else if (val.length === 0) {
+                    goHome();
+                }
+            });
+
+            clearBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                clearBtn.style.display = 'none';
+                searchInput.focus();
+                goHome();
+            });
+        });
+
+        // --- NAVEGACIÓN Y VISTAS ---
+        function showView(viewName) {
+            Object.values(views).forEach(v => v.classList.add('hidden'));
+            views[viewName].classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function goHome() {
+            searchInput.value = '';
+            clearBtn.style.display = 'none';
+            currentQuery = '';
+            showView('home');
+        }
+
+        function toggleSearch() {
+            searchContainer.classList.toggle('hidden');
+            if(!searchContainer.classList.contains('hidden')) {
+                searchInput.focus();
+            }
+        }
+
+        function searchQuery(query) {
+            searchInput.value = query;
+            clearBtn.style.display = 'flex';
+            executeSearch(query);
+        }
+
+        function goBack() {
+            if (lastResults.length > 0) {
+                showView('results');
+            } else {
+                goHome();
+            }
+        }
+
+        // --- LÓGICA DE API WIKIPEDIA ---
+        async function executeSearch(query) {
+            currentQuery = query;
+            showView('loading');
+            
+            try {
+                const url = `https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&utf8=&format=json&origin=*&srlimit=12`;
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                lastResults = data.query.search;
+                renderResults(lastResults, query);
+            } catch (error) {
+                console.error("Error en la búsqueda:", error);
+                document.getElementById('results-list').innerHTML = `
+                    <div class="glass-panel p-6 rounded-2xl text-center text-red-500">
+                        <p>Ups, la conexión con el universo se ha interrumpido. Verifica tu internet.</p>
+                    </div>`;
+                showView('results');
+            }
+        }
+
+        function renderResults(results, query) {
+            document.getElementById('results-title').innerHTML = `<i data-lucide="sparkles" class="w-5 h-5"></i> Descubrimientos sobre "${query}"`;
+            const list = document.getElementById('results-list');
+            list.innerHTML = '';
+
+            if (results.length === 0) {
+                list.innerHTML = `
+                    <div class="glass-panel p-12 rounded-[2rem] text-center">
+                        <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i data-lucide="telescope" class="w-8 h-8 text-slate-400"></i>
+                        </div>
+                        <p class="text-slate-500 text-lg">No logramos encontrar esto en nuestros registros globales.</p>
+                    </div>`;
+                lucide.createIcons();
+                showView('results');
+                return;
+            }
+
+            results.forEach(item => {
+                const cleanSnippet = item.snippet.replace(/<span class="searchmatch">/g, '<strong class="text-indigo-600 bg-indigo-50 px-1 rounded">').replace(/<\/span>/g, '</strong>');
+                
+                const html = `
+                    <div class="glass-panel group cursor-pointer border border-transparent hover:border-indigo-200 p-6 rounded-2xl transition-all duration-300 hover:shadow-lg hover:-translate-y-1" onclick="loadArticle('${item.title}')">
+                        <h3 class="font-display text-2xl font-bold text-slate-800 mb-3 group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-indigo-600 group-hover:to-purple-600 transition-all">${item.title}</h3>
+                        <p class="text-slate-600 leading-relaxed">${cleanSnippet}...</p>
+                    </div>
+                `;
+                list.insertAdjacentHTML('beforeend', html);
+            });
+            
+            showView('results');
+        }
+
+        async function loadArticle(title) {
+            showView('loading');
+            if(window.innerWidth < 768) searchContainer.classList.add('hidden');
+
+            try {
+                // Obtenemos extracto de introducción e IMÁGENES GRANDES (pithumbsize=1200)
+                const url = `https://es.wikipedia.org/w/api.php?action=query&prop=extracts|pageimages&titles=${encodeURIComponent(title)}&format=json&pithumbsize=1200&exintro=1&origin=*&redirects=1`;
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                const pages = data.query.pages;
+                const pageId = Object.keys(pages)[0];
+                const page = pages[pageId];
+
+                if (pageId === "-1") throw new Error("Artículo no encontrado");
+
+                renderArticle(page);
+
+            } catch (error) {
+                console.error("Error al cargar artículo:", error);
+                showToast("No pudimos materializar este artículo.");
+                goBack();
+            }
+        }
+
+        function renderArticle(page) {
+            document.getElementById('article-title').innerText = page.title;
+            
+            // Renderizar Fotografía si existe
+            const imgContainer = document.getElementById('article-image-container');
+            const imgElement = document.getElementById('article-image');
+            if (page.thumbnail && page.thumbnail.source) {
+                imgElement.src = page.thumbnail.source;
+                imgElement.alt = `Fotografía de ${page.title}`;
+                imgContainer.classList.remove('hidden');
+            } else {
+                imgContainer.classList.add('hidden');
+                imgElement.src = '';
+            }
+
+            // Contenido
+            const contentDiv = document.getElementById('article-content');
+            contentDiv.innerHTML = page.extract || "<p>Información no disponible momentáneamente.</p>";
+            
+            // Actualizar URL original y estado actual para compartir
+            const cleanTitle = encodeURIComponent(page.title.replace(/ /g, '_'));
+            currentArticleUrl = `https://es.wikipedia.org/wiki/${cleanTitle}`;
+            document.getElementById('article-original-link').href = currentArticleUrl;
+
+            showView('article');
+        }
+
+        // --- LÓGICA PARA COMPARTIR EN REDES SOCIALES ---
+        function shareArticle(network) {
+            const title = document.getElementById('article-title').innerText;
+            const text = `Increíble artículo sobre ${title} en Globalpediacol. ¡Míralo aquí!`;
+            
+            switch(network) {
+                case 'whatsapp':
+                    // Abre link de WhatsApp
+                    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text + " " + currentArticleUrl)}`, '_blank');
+                    break;
+                case 'facebook':
+                    // Abre link de compartir de Facebook
+                    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(currentArticleUrl)}`, '_blank');
+                    break;
+                case 'instagram':
+                case 'tiktok':
+                    // IG y TikTok no permiten inyectar URLs directas en el feed vía web genérica. 
+                    // Copiamos al portapapeles y avisamos al usuario.
+                    copyToClipboard(currentArticleUrl);
+                    showToast(`¡Enlace copiado! Pégalo en tu historia o mensaje de ${network === 'instagram' ? 'Instagram' : 'TikTok'}.`);
+                    break;
+            }
+        }
+
+        function copyToClipboard(text) {
+            // Forma moderna de copiar
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text);
+            } else {
+                // Fallback
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                } catch (err) {
+                    console.error('Error al copiar', err);
+                }
+                document.body.removeChild(textArea);
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById("toast");
+            toast.innerText = message;
+            toast.className = "show";
+            setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 4000);
+        }
+
+    </script>
+</body>
+</html>
